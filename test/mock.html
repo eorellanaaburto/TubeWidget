@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<link rel="stylesheet" href="../src/renderer/style.css">
+<style>body { background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='40' height='40'><rect width='20' height='20' fill='%23c9ced6'/><rect x='20' y='20' width='20' height='20' fill='%23c9ced6'/><rect x='20' width='20' height='20' fill='%23e8ebef'/><rect y='20' width='20' height='20' fill='%23e8ebef'/></svg>"); }</style>
+</head><body><div id="root"></div>
+<script>
+const P = new URLSearchParams(location.search);
+const cover = (h1, h2) => 'data:image/svg+xml;utf8,' + encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='${h1}'/><stop offset='1' stop-color='${h2}'/></linearGradient></defs><rect width='300' height='300' fill='url(#g)'/><circle cx='150' cy='150' r='70' fill='rgba(255,255,255,.25)'/><circle cx='150' cy='150' r='14' fill='rgba(0,0,0,.5)'/></svg>`);
+const wide = 'data:image/svg+xml;utf8,' + encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='320' height='180'><rect width='320' height='180' fill='#234'/><polygon points='140,60 140,120 190,90' fill='white'/></svg>`);
+const Q = [['De Música Ligera', 'Soda Stereo', '#ff6a3d', '#7a1e5a'], ['Nada Personal', 'Soda Stereo', '#2b5876', '#4e4376'], ['Persiana Americana', 'Soda Stereo', '#f7971e', '#ffd200'], ['Crimen', 'Gustavo Cerati', '#11998e', '#38ef7d'], ['Lamento Boliviano', 'Enanitos Verdes', '#c31432', '#240b36'], ['Tren al Sur', 'Los Prisioneros', '#3a1c71', '#d76d77'], ['Mariposa Tecknicolor', 'Fito Páez', '#00c6ff', '#0072ff']]
+  .map(([n, a, c1, c2], i) => ({ name: n, artists: a, videoId: 'vid' + i, durationMs: 180000 + i * 17000, thumb: cover(c1, c2) }));
+const S = {
+  status: P.get('state') || 'playing', site: 'music', isPlaying: P.get('state') !== 'paused', progressMs: 84000, at: Date.now(), liked: true, shuffle: false, repeat: 'off', volume: 70,
+  hasVideo: true, canSwitch: true, ad: P.get('ad') === '1', youThere: false, queue: Q, queueIndex: 0, queueTitle: 'Radio · De Música Ligera',
+  track: { id: 'vid0', site: 'music', name: 'De Música Ligera (Remasterizado 2007)', artists: 'Soda Stereo', durationMs: 213000, thumb: Q[0].thumb, image: Q[0].thumb }
+};
+if (P.get('state') === 'nothing') { S.status = 'nothing'; delete S.track; }
+const cfg = { theme: P.get('theme') || 'glass', size: P.get('size') || 'normal', listOpen: P.get('list') === '1', credit: 'Diseñado por Meinmundy', version: '1.0.0',
+  lyrics: true, lyricsSize: 'm', lyricsPos: 'bottom', lyricsStyle: 'shadow', lyricsLines: 2, lyricsOffset: 500, lyricsOffsetDefault: 500, lyricsStatus: 'synced',
+  chords: true, chordsPanel: true, chordsInLyrics: true, chordNotation: 'american', chordsSize: 'm', chordMessage: '',
+  last: { videoId: 'vid3', title: 'Crimen', artists: 'Gustavo Cerati', thumb: Q[3].thumb } };
+const listeners = {};
+const on = (ch) => (fn) => { listeners[ch] = fn; };
+const R = { tracks: Q.slice(0, 4).map((q) => ({ ...q, kind: 'track', sub: q.artists + ' • Canción Animal', })), videos: [{ kind: 'video', name: 'De Música Ligera (En Vivo)', sub: 'Soda Stereo • 370 M de visualizaciones', videoId: 'v9', durationMs: 290000, thumb: wide }],
+  artists: [{ kind: 'artist', name: 'Soda Stereo', sub: '13,7 M usuarios mensuales', browseId: 'UC1', playlistId: 'RDAO1', thumb: Q[1].thumb }], albums: [{ kind: 'album', name: 'Canción Animal', sub: 'Álbum • Soda Stereo • 1990', browseId: 'MPRE1', playlistId: 'OLAK1', thumb: Q[0].thumb }],
+  playlists: [{ kind: 'playlist', name: 'Rock en español', sub: 'Playlist • YouTube Music', browseId: 'VLPL1', thumb: Q[4].thumb }], podcasts: [], episodes: [] };
+window.widget = {
+  onState: on('state'), onSettings: on('settings'), onAuth: on('auth'), onToast: on('toast'), onOpenSearch: on('search'), onOpenView: on('view'), onVideoState: on('video'),
+  cmd: (c) => console.log('cmd', JSON.stringify(c)), set: (k, v) => { cfg[k] = v; listeners.settings({ ...cfg }); },
+  search: async () => ({ ok: true, data: R }), detail: async () => ({ ok: true, data: { kind: 'album', name: 'Canción Animal', sub: 'Soda Stereo • 1990', thumb: Q[0].thumb, playlistId: 'OLAK1', tracks: R.tracks } }),
+  myPlaylists: async () => ({ ok: true, data: [{ kind: 'playlist', name: 'Música que me gusta', sub: 'Lista creada automáticamente', browseId: 'VLLM', thumb: Q[2].thumb }, { kind: 'playlist', name: 'Para manejar', sub: '42 canciones', browseId: 'VLPL2', thumb: Q[5].thumb }] }),
+  addplOptions: async () => ({ ok: true, data: [{ id: 'PL1', name: 'Para manejar', sub: 'Privada', contains: false, thumb: Q[5].thumb }, { id: 'PL2', name: 'Clásicos', sub: 'Pública', contains: true, thumb: Q[6].thumb }] }),
+  addToPlaylist: async () => ({ ok: true }), createPlaylist: async (n) => ({ ok: true, data: { name: n } }), importCookies: async () => ({ ok: false, error: 'No encontré la cookie SAPISID.' }),
+  login() {}, video() {}, videoFull() {}, videoRect(r) { window.__rect = r; }, cifra() {}, lyricsAdjust() {}, resize(w, h) { window.__size = [w, h]; }, menu() {}, hide() {}, focus() {}, open() {}, dragStart() {}, dragEnd() {}
+};
+</script>
+<script src="../src/renderer/app.js"></script>
+<script>
+listeners.settings({ ...cfg });
+listeners.auth({ loggedIn: P.get('auth') !== '0', busy: false, error: P.get('autherr') || null, checked: true });
+if (P.get('video') === '1') listeners.video({ on: true, full: P.get('full') === '1' });
+listeners.state(S);
+const view = P.get('view');
+if (view === 'search') { listeners.search(); setTimeout(() => { const q = document.getElementById('q'); q.value = 'soda stereo'; q.dispatchEvent(new Event('input')); }, 50); }
+else if (view === 'searchhome') listeners.search();
+else if (view === 'addpl') setTimeout(() => document.querySelector('[data-act="addpl"]').click(), 50);
+else if (view) listeners.view(view);
+if (P.get('toast')) listeners.toast(P.get('toast'));
+</script>
+</body></html>

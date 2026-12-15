@@ -1,0 +1,28 @@
+{
+  "name": "tubewidget",
+  "version": "1.0.0",
+  "description": "Mini reproductor flotante para YouTube y YouTube Music con cola, buscador, letras en pantalla, acordes y video. Diseñado por Meinmundy",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win portable --x64 && node build/make-installer.js"
+  },
+  "author": "Meinmundy",
+  "license": "MIT",
+  "productName": "TubeWidget",
+  "devDependencies": {
+    "electron": "45.6.0",
+    "electron-builder": "^26.0.0",
+    "resedit": "^3.1.1"
+  },
+  "build": {
+    "appId": "com.meinmundy.tubewidget",
+    "productName": "TubeWidget",
+    "copyright": "Diseñado por Meinmundy",
+    "files": ["src/**/*", "assets/**/*", "package.json"],
+    "win": { "icon": "assets/icon.ico", "target": ["portable"], "signAndEditExecutable": false },
+    "portable": { "artifactName": "TubeWidget-Portable-${version}.exe" },
+    "compression": "normal",
+    "afterPack": "build/afterPack.js"
+  }
+}
