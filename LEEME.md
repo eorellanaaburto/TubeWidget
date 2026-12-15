@@ -1,4 +1,4 @@
-# TubeWidget 1.0.0
+# TubeWidget 1.0.1
 
 *Diseñado por Meinmundy*
 
@@ -6,8 +6,8 @@ Mini reproductor flotante y minimalista para **YouTube y YouTube Music** en Wind
 “Me gusta”, playlists, letras en pantalla, acordes de guitarra y el video dentro del mismo widget.
 
 ## Instalación
-1. Ejecuta `TubeWidget-Setup-1.0.0.exe` (se instala solo para tu usuario en `%LOCALAPPDATA%\Programs\TubeWidget`,
-   con accesos directos y desinstalador), o usa `TubeWidget-Portable-1.0.0.exe` sin instalar.
+1. Ejecuta `TubeWidget-Setup-1.0.1.exe` (se instala solo para tu usuario en `%LOCALAPPDATA%\Programs\TubeWidget`,
+   con accesos directos y desinstalador), o usa `TubeWidget-Portable-1.0.1.exe` sin instalar.
 2. Windows SmartScreen puede avisar “Windows protegió su PC” porque el ejecutable no está firmado:
    **Más información → Ejecutar de todas formas**.
 3. Una versión nueva reemplaza sola a la vieja: si TubeWidget ya estaba abierto, se cierra y se abre la versión nueva.
@@ -21,7 +21,8 @@ Premium, verás y oirás los anuncios normales (el widget muestra la etiqueta **
 ## Cuenta de YouTube (opcional, una sola vez)
 Sin iniciar sesión puedes buscar y escuchar. Para **Me gusta**, **tus playlists** y tu cuenta Premium:
 - Menú (⋯) → **Cuenta de YouTube → Iniciar sesión…** y entra con Google en la ventana que se abre.
-- Si Google dice “Este navegador o app puede no ser seguro”: prueba **Iniciar sesión (método alternativo)**.
+- Si Google responde “No se ha podido iniciar sesión · el navegador o la aplicación pueden no ser seguros”, el widget
+  reintenta solo con el **método alternativo**; si Google también lo rechaza, abre directamente el **Plan B**.
 - **Plan B** si Google sigue bloqueando: **Importar sesión desde tu navegador**. En Chrome/Edge abre music.youtube.com,
   F12 → **Red** → recarga → clic en una petición a `music.youtube.com` → **Encabezados** → copia el valor de `cookie`
   y pégalo en el widget. Queda guardado solo en este PC (dentro de `%APPDATA%\TubeWidget`). Trátalo como una contraseña.
@@ -84,6 +85,12 @@ letras y acordes. Si algo falla, envíame ese archivo.
   (la misma que usa el sitio). Si YouTube cambia su página, algún botón puede dejar de responder hasta una actualización.
 - Google puede bloquear el inicio de sesión dentro de apps; por eso existen el método alternativo y el Plan B.
 - No se usa la YouTube Data API v3: la búsqueda tiene un límite de 100 llamadas al día por proyecto y requiere OAuth.
+
+## Cambios
+- **1.0.1**: la ventana de inicio de sesión de Google ya no cambia el identificador del navegador (la 1.0.0 lo cambiaba
+  para toda la sesión y Google detectaba la diferencia con sus “client hints”); si Google rechaza el intento, reintenta
+  solo con el método alternativo y, si tampoco funciona, abre el Plan B. El registro anota qué método se usó.
+- **1.0.0**: primera versión.
 
 ## Compilar desde el código
 ```

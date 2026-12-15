@@ -181,7 +181,8 @@ let queueKey = '', queueBusy = false;
 function startEngine() {
   const ses = session.fromPartition(PARTITION);
   const ua = `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${process.versions.chrome.split('.')[0]}.0.0.0 Safari/537.36`;
-  ses.setUserAgent(ua);
+  // Only the hidden player page gets a Chrome-like user agent. The session keeps Chromium's own one, so the
+  // Google sign-in window sends a user agent that matches its client hints (sec-ch-ua); a mismatch is blocked.
   ses.setPermissionRequestHandler((_wc, perm, cb) => cb(['fullscreen', 'clipboard-sanitized-write'].includes(perm)));
   engine = new Engine({ win, partition: PARTITION, log: logLine, userAgent: ua });
   it = new InnerTube({ session: ses, getPage: () => ({ wc: engine.wc, site: engine.site }), log: logLine });
@@ -620,29 +621,53 @@ ipcMain.handle('create-playlist', wrap(async (name) => { const t = curTrack(); n
 // ---------- sign in ----------
 let loginWin = null;
 const FIREFOX_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0';
+let loginHintsLogged = false;
 function login(alt) {
   if (loginWin && !loginWin.isDestroyed()) { loginWin.show(); loginWin.focus(); return; }
   auth.busy = true; auth.error = null; pushAuth();
+  const ses = session.fromPartition(PARTITION);
+  if (!loginHintsLogged) {
+    loginHintsLogged = true;
+    // diagnostics only (read-only observer, never changes the request): which client hints Google receives
+    ses.webRequest.onSendHeaders({ urls: ['https://accounts.google.com/*'] }, (d) => {
+      if (d.resourceType !== 'mainFrame') return;
+      const h = d.requestHeaders || {};
+      const ua = h['User-Agent'] || h['user-agent'] || '';
+      logLine(`login request UA="${ua.replace(/\s*TubeWidget\/[\d.]+/, '')}" hints=${Object.keys(h).filter((k) => /^sec-ch-ua/i.test(k)).join(',') || 'none'}`);
+    });
+  }
+  let method = alt ? 'firefox' : 'chromium';
   loginWin = new BrowserWindow({
     width: 480, height: 720, title: 'Iniciar sesión en YouTube · TubeWidget', icon: iconPath(), autoHideMenuBar: true, backgroundColor: '#ffffff',
     webPreferences: { partition: PARTITION, contextIsolation: true, nodeIntegration: false, sandbox: true }
   });
   loginWin.removeMenu();
   const wc = loginWin.webContents;
-  if (alt) wc.setUserAgent(FIREFOX_UA);
+  const START = 'https://accounts.google.com/ServiceLogin?service=youtube&hl=es&passive=true&continue=' + encodeURIComponent('https://www.youtube.com/signin?action_handle_signin=true&app=desktop&hl=es&next=https%3A%2F%2Fmusic.youtube.com%2F');
+  if (method === 'firefox') wc.setUserAgent(FIREFOX_UA);
   wc.setWindowOpenHandler(({ url }) => { wc.loadURL(url); return { action: 'deny' }; });
-  logLine(`login window opened (${alt ? 'alternative' : 'standard'} method)`);
+  logLine(`login window opened (method ${method})`);
   wc.on('did-navigate', async (_e, url) => {
-    const u = url.replace(/\?.*$/, '');
-    logLine(`login page ${u}`);
-    if (/signin\/rejected|\/v3\/signin\/rejected/.test(url)) {
-      auth.error = alt
-        ? 'Google bloqueó el inicio de sesión dentro de la app. Usa “Importar sesión desde tu navegador” (Plan B).'
-        : 'Google bloqueó el inicio de sesión. Prueba el “método alternativo” o “Importar sesión desde tu navegador”.';
+    logLine(`login page ${url.replace(/\?.*$/, '')}`);
+    if (/signin\/rejected|\/v3\/signin\/rejected|\/signin\/v2\/rejected/.test(url)) {
+      logLine(`login rejected by Google (method ${method})`);
+      if (method === 'chromium') {
+        // try once more presenting itself as Firefox (sends no client hints, so nothing can mismatch)
+        method = 'firefox';
+        logLine('retrying login with the alternative method');
+        wc.setUserAgent(FIREFOX_UA);
+        await ses.clearStorageData({ origin: 'https://accounts.google.com' }).catch(() => {});
+        wc.loadURL(START).catch(() => {});
+        return;
+      }
+      auth.error = 'Google bloqueó el inicio de sesión dentro de la app con los dos métodos. Usa el Plan B: importar la sesión desde tu navegador (1 minuto).';
       pushAuth();
+      if (loginWin && !loginWin.isDestroyed()) loginWin.close();
+      openView('cookies');
+      return;
     }
     if (/^https:\/\/(music|www)\.youtube\.com\//.test(url) && (await it.loggedIn())) {
-      logLine('login ok');
+      logLine(`login ok (method ${method})`);
       auth.error = null;
       if (loginWin && !loginWin.isDestroyed()) loginWin.close();
       engine.reload();
@@ -651,7 +676,7 @@ function login(alt) {
     }
   });
   loginWin.on('closed', () => { loginWin = null; auth.busy = false; checkAuth(); });
-  wc.loadURL('https://accounts.google.com/ServiceLogin?service=youtube&hl=es&passive=true&continue=' + encodeURIComponent('https://www.youtube.com/signin?action_handle_signin=true&app=desktop&hl=es&next=https%3A%2F%2Fmusic.youtube.com%2F')).catch(() => {});
+  wc.loadURL(START).catch(() => {});
 }
 async function logout() {
   const ses = session.fromPartition(PARTITION);
