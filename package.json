@@ -1,6 +1,6 @@
 {
   "name": "tubewidget",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Mini reproductor flotante para YouTube y YouTube Music con cola, buscador, letras en pantalla, acordes y video. Diseñado por Meinmundy",
   "main": "src/main.js",
   "scripts": {
@@ -9,6 +9,7 @@
   },
   "author": "Meinmundy",
   "license": "MIT",
+  "repository": { "type": "git", "url": "https://github.com/eorellanaaburto/TubeWidget.git" },
   "productName": "TubeWidget",
   "devDependencies": {
     "electron": "45.6.0",

@@ -225,7 +225,7 @@
         <li>Pégalo aquí. Se guarda solo en este PC, dentro de la sesión de la app.</li>
       </ol>
       <textarea id="ck" spellcheck="false" placeholder="VISITOR_INFO1_LIVE=…; SID=…; SAPISID=…; …" aria-label="Valor de la cookie"></textarea>
-      ${CK.error ? `<div class="err">${esc(CK.error)}</div>` : ''}
+      ${CK.error ? `<div class="err">${esc(CK.error)}</div>` : A.error ? `<div class="err">${esc(A.error)}</div>` : ''}
       <button class="btn" data-act="ck-import" ${CK.busy ? 'disabled' : ''}>${CK.busy ? 'Importando…' : 'Importar sesión'}</button>
       <div class="credit">${esc(cfg.credit)}</div></div>`;
   }
